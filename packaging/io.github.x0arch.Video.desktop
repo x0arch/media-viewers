@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Video
+GenericName=Media Player
+Comment=Fast GTK4 and GStreamer video and audio player with trimming and cropping
+Exec=video %F
+Icon=video-x-generic
+Terminal=false
+Categories=AudioVideo;Video;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;audio/mpeg;audio/flac;audio/mp4;audio/ogg;audio/opus;audio/wav;
+StartupNotify=true

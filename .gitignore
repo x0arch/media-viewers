@@ -1,0 +1,8 @@
+image/image
+image/build/
+video/video
+video/build/
+*.o
+*.so
+__pycache__/
+*.pyc
