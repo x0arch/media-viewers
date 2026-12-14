@@ -73,6 +73,17 @@ Desktop entries (`io.github.x0arch.Image.desktop` and `io.github.x0arch.Video.de
 | `video` | `Enter` / `Ctrl+Shift+Enter` | Save a re-encoded copy / replace the original during video trim or crop |
 | `video` | `M` / `↑` / `↓` | Mute / adjust volume |
 
+## Source guide
+
+Both viewers share the window controls and input handling in [common/](common/). The entry points include private C files in dependency order so callbacks and viewer state can stay local to each program. Build through the Makefiles.
+
+| Task | Start here |
+| --- | --- |
+| Load and display an image | [Decoding](image/src/image-decode.c), [cache](image/src/image-cache.c), [canvas](image/src/image-canvas.c) |
+| Change image interactions | [Gestures](image/src/image-gestures.c), [zoom](image/src/image-zoom.c), [crop](image/src/image-crop.c) |
+| Follow video playback | [Loading](video/src/video-load.c), [playback](video/src/video-playback.c), [GStreamer events](video/src/video-bus.c) |
+| Edit or export a clip | [Trim](video/src/video-trim.c), [crop](video/src/video-crop.c), [export worker](video/src/video-export-job.c) |
+
 ## Test video export
 
 Build `video` and run `python3 video/tests/export.py` with FFmpeg and ffprobe on PATH. The test generates a two-track clip with a chapter and exercises the real export worker without a display. It checks copy naming, trim duration, crop dimensions, audio tracks, chapter removal, explicit replacement, cancellation and rejection of a changed source.

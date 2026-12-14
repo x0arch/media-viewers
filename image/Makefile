@@ -3,7 +3,8 @@ CXX ?= c++
 PREFIX ?= $(HOME)/.local
 TARGET := image
 SOURCES := src/image.c src/image-svg.c ../common/viewer-ui.c
-HEADERS := src/image-crop-save.c ../common/viewer-ui.h ../common/viewer-input.c src/image-metadata.h src/image-svg.h src/image-crop-history.c
+HEADERS := $(filter-out src/image-svg.c,$(wildcard src/image-*.c)) src/image-metadata.h src/image-svg.h \
+          ../common/viewer-ui.h ../common/viewer-input.c
 METADATA_OBJECT := build/image-metadata.o
 
 USE_RESVG ?= $(shell pkg-config --exists resvg && echo 1 || echo 0)
