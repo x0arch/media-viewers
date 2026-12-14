@@ -63,8 +63,7 @@ static gboolean export_job_read(TrimSave *save, GError **error)
     if (!g_path_is_absolute(save->path) || save->start_ns < 0 || save->end_ns <= save->start_ns ||
         !isfinite(save->volume) || save->volume < 0 || save->volume > 1.5 ||
         (save->crop_w != 0 && (save->crop_x < 0 || save->crop_y < 0 || save->crop_w < 16 || save->crop_h < 16 ||
-            (save->crop_x & 1) || (save->crop_y & 1) || (save->crop_w & 1) || (save->crop_h & 1))) ||
-        save->copy) {
+            (save->crop_x & 1) || (save->crop_y & 1) || (save->crop_w & 1) || (save->crop_h & 1)))) {
         g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "Invalid video save job");
         ok = FALSE; goto done;
     }

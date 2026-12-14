@@ -613,27 +613,6 @@ static gboolean audio_encode(TrimSave *save, GCancellable *cancel, GError **erro
     return ok;
 }
 
-static gboolean audio_commit_copy(TrimSave *save, GError **error)
-{
-    char *directory = g_path_get_dirname(save->path), *base = g_path_get_basename(save->path);
-    char *dot = strrchr(base, '.'), *extension = g_strdup(dot ? dot : "");
-    if (dot) *dot = '\0';
-    gboolean ok = FALSE;
-    for (int i = 0; i < 10000; i++) {
-        char *name = i ? g_strdup_printf("%s_edit_%d%s", base, i + 1, extension) : g_strdup_printf("%s_edit%s", base, extension);
-        char *destination = g_build_filename(directory, name, NULL);
-        g_free(name);
-        /* An atomic hard link cannot overwrite an existing or concurrent copy. */
-        if (link(save->output, destination) == 0) { save->destination = destination; ok = TRUE; break; }
-        int failure = errno;
-        g_free(destination);
-        if (failure != EEXIST) break;
-    }
-    if (!ok) g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_FAILED, "Failed to save track copy");
-    g_free(directory); g_free(base); g_free(extension);
-    return ok;
-}
-
 static TrimSave *audio_new_save(const char *path, const GStatBuf *original)
 {
     TrimSave *save = g_new0(TrimSave, 1);

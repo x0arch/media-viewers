@@ -1,8 +1,8 @@
 # Media Viewers
 
-Lightweight, keyboard-driven GTK4 viewers for Linux desktops: **`image`** for fast image & SVG inspection with non-destructive-backed cropping, and **`video`** for GStreamer media playback, lossless-verified trimming/cropping, and audio editing.
+Open a photo, zoom to a detail and crop it with `image`. In `video`, mark a range with `[` and `]` and press **Enter** to save a clip beside the original.
 
-Both binaries compile into small, native executables (~160 KiB for `image`, ~238 KiB for `video`) with floating translucent HUD controls, smooth zooming/panning, and zero daemon overhead.
+**Video trim and crop re-encode with lossy compression and drop chapter markers.** Enter and the checkmark save a new file (`name_edit.ext`, then `name_edit_2.ext`, etc.). The player returns to the original. **Ctrl+Shift+Enter replaces the original** after validation. These shortcuts apply to video editing. Audio-only editing keeps its own save controls.
 
 ![Image viewer preview](docs/screenshots/image.png)
 ![Video player preview](docs/screenshots/video.png)
@@ -17,7 +17,7 @@ Both binaries compile into small, native executables (~160 KiB for `image`, ~238
 
 ### `video`
 - **GTK4 + GStreamer playback**: Direct `gtk4paintablesink` integration with optional GPU acceleration, fullscreen restoration, and position resume (`Remember position`).
-- **Frame-accurate navigation & export**: Step individual frames on pause (`,` / `.`), extract full-resolution frames to clipboard (`Ctrl+C`), and export trimmed (`[ ]` range + `Enter`) or cropped clips through a detached worker process (`--export-job`) with FFmpeg frame-count & black-frame validation before atomic replacement.
+- **Frame-accurate navigation & export**: Step individual frames on pause (`,` / `.`), extract full-resolution frames to clipboard (`Ctrl+C`), and export trimmed (`[ ]` range + `Enter`) or cropped clips through a detached worker process (`--export-job`) with FFmpeg frame-count & black-frame validation before publishing the result.
 - **Dedicated music mode**: Displays embedded cover art, waveform scrub preview strip, tape-style speed/pitch preview, fade-in/fade-out controls, and embedded cover/tag editing (`video-audio.py` via `mutagen` & `Pillow`).
 
 ## Dependencies
@@ -70,10 +70,15 @@ Desktop entries (`io.github.x0arch.Image.desktop` and `io.github.x0arch.Video.de
 | `video` | `←` / `→` | Seek 10 seconds (step frame in trim mode) |
 | `video` | `,` / `.` | Previous / next frame when paused |
 | `video` | `[` / `]` | Set trim start / end |
+| `video` | `Enter` / `Ctrl+Shift+Enter` | Save a re-encoded copy / replace the original during video trim or crop |
 | `video` | `M` / `↑` / `↓` | Mute / adjust volume |
+
+## Test video export
+
+Build `video` and run `python3 video/tests/export.py` with FFmpeg and ffprobe on PATH. The test generates a two-track clip with a chapter and exercises the real export worker without a display. It checks copy naming, trim duration, crop dimensions, audio tracks, chapter removal, explicit replacement, cancellation and rejection of a changed source.
 
 ## Security & Hardening Notes
 
 - **Canonical argument handling**: External subprocess invocations (`ffmpeg`, `ffprobe`, `magick`) sanitize paths via `viewer_ui_safe_path()` so filenames starting with `-` or containing URI-style prefixes cannot be parsed as flags or protocols.
-- **Atomic file replacements**: Trim, crop, and audio exports write into `0700` temporary directories beside the source file, verify duration/dimensions/frames and source file identity (`stat` device/inode/mtime/size), and atomically rename only on full validation success.
+- **Atomic file replacements**: Trim, crop, and audio exports write into `0700` temporary directories beside the source file, verify duration/dimensions/frames and source file identity (`stat` device/inode/mtime/size), and publish only after validation. Copies use a hard link to avoid overwriting existing files. On filesystems without hard links, saving a copy fails and the source stays intact.
 - **Bounded rasterization**: SVG rendering (`image-svg.c`) protects against integer overflow via checked size multiplication and serializes `librsvg`/`resvg` calls safely.

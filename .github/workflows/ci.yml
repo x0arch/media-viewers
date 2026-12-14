@@ -29,7 +29,7 @@ jobs:
             librsvg2-dev \
             libgstreamer1.0-dev \
             libgstreamer-plugins-base1.0-dev \
-            python3
+            ffmpeg python3
 
       - name: Build image viewer (librsvg backend)
         run: make -C image USE_RESVG=0 all
@@ -39,3 +39,6 @@ jobs:
 
       - name: Check Python audio helper syntax
         run: python3 -m py_compile video/tools/video-audio.py
+
+      - name: Test video exports
+        run: python3 video/tests/export.py

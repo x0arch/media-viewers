@@ -710,7 +710,7 @@ crop_cancel_clicked(GtkButton *button, gpointer data)
 }
 
 static void
-crop_apply(void)
+crop_apply(gboolean copy)
 {
     if (!player.crop_active || player.crop_saving || player.trim_saving) return;
     if (player.playlist == NULL || player.current_index >= player.playlist->len) return;
@@ -734,6 +734,7 @@ crop_apply(void)
         return;
     }
     TrimSave *save = g_new0(TrimSave, 1);
+    save->copy = copy;
     save->path = viewer_ui_safe_path(path);
     save->original = st;
     save->start_ns = 0;
@@ -784,7 +785,7 @@ crop_apply(void)
     player.applied_crop_h = ch;
     crop_leave(TRUE);
     update_info();
-    video_notice("Saving video…", TRUE);
+    video_notice(copy ? "Saving video copy…" : "Replacing original…", TRUE);
     GTask *task = g_task_new(player.window, player.trim_cancel_save, trim_save_done, NULL);
     g_task_set_return_on_cancel(task, FALSE);
     g_task_set_check_cancellable(task, FALSE);
@@ -797,7 +798,7 @@ static void
 crop_apply_clicked(GtkButton *button, gpointer data)
 {
     (void)button; (void)data;
-    crop_apply();
+    crop_apply(TRUE);
 }
 
 static void
@@ -855,7 +856,7 @@ crop_ensure_ui(void)
         gtk_box_append(GTK_BOX(bar), button);
     }
     gtk_box_append(GTK_BOX(bar), gtk_separator_new(GTK_ORIENTATION_VERTICAL));
-    GtkWidget *apply = viewer_ui_icon_button("object-select-symbolic", "Apply crop (Enter / Ctrl+S)");
+    GtkWidget *apply = viewer_ui_icon_button("object-select-symbolic", "Save video copy (Enter) / replace original (Ctrl+Shift+Enter)");
     gtk_widget_add_css_class(apply, "viewer-crop-apply");
     g_signal_connect(apply, "clicked", G_CALLBACK(crop_apply_clicked), NULL);
     gtk_box_append(GTK_BOX(bar), apply);

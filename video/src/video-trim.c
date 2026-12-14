@@ -334,7 +334,6 @@ typedef struct {
 static gboolean export_job_start(TrimSave *save, GError **error);
 static void export_job_wait(GTask *task, gpointer object, gpointer data, GCancellable *cancel);
 static gboolean audio_encode(TrimSave *save, GCancellable *cancel, GError **error);
-static gboolean audio_commit_copy(TrimSave *save, GError **error);
 static void audio_apply(gboolean copy);
 
 static void
@@ -363,6 +362,27 @@ trim_save_free(gpointer data)
 
 #include "video-encode.c"
 
+static gboolean export_commit_copy(TrimSave *save, GError **error)
+{
+    char *directory = g_path_get_dirname(save->path), *base = g_path_get_basename(save->path);
+    char *dot = strrchr(base, '.'), *extension = g_strdup(dot ? dot : "");
+    if (dot) *dot = '\0';
+    gboolean ok = FALSE;
+    for (int i = 0; i < 10000; i++) {
+        char *name = i ? g_strdup_printf("%s_edit_%d%s", base, i + 1, extension) : g_strdup_printf("%s_edit%s", base, extension);
+        char *destination = g_build_filename(directory, name, NULL);
+        g_free(name);
+        /* An atomic hard link cannot overwrite an existing or concurrent copy. */
+        if (link(save->output, destination) == 0) { save->destination = destination; ok = TRUE; break; }
+        int failure = errno;
+        g_free(destination);
+        if (failure != EEXIST) break;
+    }
+    if (!ok) g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_FAILED, "Failed to save edited copy");
+    g_free(directory); g_free(base); g_free(extension);
+    return ok;
+}
+
 static void
 trim_save_worker(GTask *task, gpointer object, gpointer data, GCancellable *cancel)
 {
@@ -382,7 +402,7 @@ trim_save_worker(GTask *task, gpointer object, gpointer data, GCancellable *canc
                                  "Failed to save clip");
         } else if (!g_cancellable_set_error_if_cancelled(cancel, &error)) {
             if (g_chmod(save->output, save->original.st_mode & 0777) != 0 ||
-                (save->audio && save->copy ? !audio_commit_copy(save, &error) :
+                (save->copy ? !export_commit_copy(save, &error) :
                  g_rename(save->output, save->path) != 0)) {
                 if (error == NULL) g_set_error_literal(&error, G_IO_ERROR, G_IO_ERROR_FAILED,
                                                        "Failed to save file");
@@ -417,7 +437,12 @@ trim_save_done(GObject *object, GAsyncResult *result, gpointer data)
         position = player.seek_queued ? player.queued_seek_ns : (gint64)(player.issued_seek_seconds * GST_SECOND);
     else if (!player.reload_seek_pending) query_position(&position);
     gboolean playing = player.is_playing;
-    if (success) {
+    TrimSave *save = g_task_get_task_data(G_TASK(result));
+    if (success && save->copy) {
+        player.trim_applied = FALSE;
+        reload_current_at(position, playing);
+        video_notice("Video copy saved beside original", FALSE);
+    } else if (success) {
         gint64 relative = player.at_eos ? 0 : visible_position(position);
         if ((playing || player.crop_applied) && !player.at_eos && player.pending_playlist == NULL) {
             /* The decoder still owns the original inode. Keep its audio and
@@ -431,7 +456,7 @@ trim_save_done(GObject *object, GAsyncResult *result, gpointer data)
             player.trim_applied = FALSE;
             reload_current_at(relative, playing);
         }
-        video_notice("Video saved", FALSE);
+        video_notice("Original video replaced", FALSE);
     } else {
         player.trim_applied = FALSE;
         reload_current_at(position, playing);
@@ -451,7 +476,7 @@ trim_save_done(GObject *object, GAsyncResult *result, gpointer data)
 }
 
 static void
-trim_apply(void)
+trim_apply(gboolean copy)
 {
     if (!player.trim_active || player.trim_saving) return;
     if (player.audio_only) { audio_apply(FALSE); return; }
@@ -461,6 +486,7 @@ trim_apply(void)
         player.trim_preview_id = 0;
     }
     TrimSave *save = g_new0(TrimSave, 1);
+    save->copy = copy;
     save->path = viewer_ui_safe_path(player.trim_path);
     save->original = player.trim_stat;
     save->start_ns = player.trim_start_ns;
@@ -516,7 +542,7 @@ trim_apply(void)
     player.updating_position = FALSE;
     gtk_label_set_text(GTK_LABEL(player.position_label), "00:00");
     update_duration_label(0, visible_duration());
-    video_notice("Saving clip…", TRUE);
+    video_notice(copy ? "Saving clip copy…" : "Replacing original…", TRUE);
     GTask *task = g_task_new(player.window, player.trim_cancel_save, trim_save_done, NULL);
     g_task_set_return_on_cancel(task, FALSE);
     g_task_set_check_cancellable(task, FALSE);
@@ -568,6 +594,8 @@ trim_begin(GtkButton *button, gpointer data)
     }
     gtk_widget_set_visible(player.audio_edit_options, player.audio_only);
     gtk_widget_set_visible(player.trim_preview_button, !player.audio_only);
+    gtk_widget_set_tooltip_text(player.trim_apply_button, player.audio_only ? "Apply audio trim (Enter)" :
+        "Save video copy (Enter) / replace original (Ctrl+Shift+Enter)");
     gtk_widget_set_visible(player.audio_trim_speed_button, player.audio_only);
     gtk_widget_set_tooltip_text(player.trim_volume_button,
         player.audio_only ? "Volume and fade in / out" : "Audio volume");
@@ -604,7 +632,7 @@ static void trim_cancel_clicked(GtkButton *button, gpointer data)
 
 static void trim_apply_clicked(GtkButton *button, gpointer data)
 {
-    (void)button; (void)data; trim_apply();
+    (void)button; (void)data; trim_apply(TRUE);
 }
 
 static void
@@ -691,6 +719,7 @@ build_trim_bar(void)
     player.audio_trim_speed_button = build_audio_speed_button();
     gtk_widget_set_visible(player.audio_trim_speed_button, FALSE);
     GtkWidget *apply = viewer_ui_icon_button("object-select-symbolic", "Apply trim (Enter)");
+    player.trim_apply_button = apply;
     player.trim_volume_button = viewer_ui_icon_menu_button("audio-volume-high-symbolic", "Audio volume");
     gtk_widget_add_css_class(apply, "viewer-crop-apply");
     g_signal_connect(cancel, "clicked", G_CALLBACK(trim_cancel_clicked), NULL);
