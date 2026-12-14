@@ -8,7 +8,7 @@ LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm -Wl,-O2 -Wl,--as-needed -Wl,--g
 
 TARGET = video
 SOURCES = video.c ../common/viewer-ui.c
-HEADERS = ../common/viewer-ui.h ../common/viewer-input.c src/video-trim.c src/video-crop.c src/video-encode.c src/video-feedback.c src/video-thumbnails.c src/video-output.c src/video-rate.c src/video-resume.c src/video-step.c src/video-export-job.c src/video-audio.c
+HEADERS = src/video-frame-copy.c ../common/viewer-ui.h ../common/viewer-input.c src/video-trim.c src/video-crop.c src/video-encode.c src/video-feedback.c src/video-thumbnails.c src/video-output.c src/video-rate.c src/video-resume.c src/video-step.c src/video-export-job.c src/video-audio.c
 
 .PHONY: all install clean
 
