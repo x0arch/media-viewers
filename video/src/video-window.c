@@ -95,7 +95,6 @@ create_playback(void)
         /* No color controls are exposed. Keep automatic conversion and
          * deinterlacing, but omit the unused software color-balance filter. */
         flags &= ~((1u << 10) | (1u << 4));
-        flags |= (1u << 6);
         g_object_set(player.playbin, "flags", flags, NULL);
         GstBus *bus = gst_element_get_bus(player.playbin);
         player.bus_watch_id = gst_bus_add_watch(bus, bus_cb, NULL);

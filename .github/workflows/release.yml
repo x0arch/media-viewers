@@ -47,7 +47,7 @@ jobs:
 
       - name: Install in a clean Arch container
         run: |
-          docker run --rm -i -v "$PWD/dist:/dist:ro" archlinux:base bash -eu <<'ARCH'
+          docker run --rm -i -v "$PWD/dist:/dist:ro" -v "$PWD/video/tests:/tests:ro" archlinux:base bash -eu <<'ARCH'
           pacman -Syu --noconfirm
           pacman -U --noconfirm /dist/*.pkg.tar.zst
           for app in image video; do
@@ -59,6 +59,8 @@ jobs:
           test -x /usr/libexec/video-audio
           magick -version
           gst-inspect-1.0 gtk4paintablesink
+          pacman -S --needed --noconfirm xorg-server-xvfb xorg-xauth xdotool xclip ttf-dejavu dbus
+          timeout 35s dbus-run-session -- xvfb-run -a sh /tests/playback-x11.sh /usr/bin/video
           ARCH
 
       - uses: actions/upload-artifact@v4
@@ -89,7 +91,7 @@ jobs:
       - name: Check each viewer in its own clean Debian 13 container
         run: |
           for app in image video; do
-            docker run --rm -i -e app="$app" -v "$PWD/dist:/dist:ro" debian:13-slim bash -eu <<'TEST'
+            docker run --rm -i -e app="$app" -v "$PWD/dist:/dist:ro" -v "$PWD/video/tests:/tests:ro" debian:13-slim bash -eu <<'TEST'
           apt-get update
           apt-get install -y --no-install-recommends /dist/"$app"-*.deb
           test -s "/usr/share/applications/io.github.x0arch.${app^}.desktop"
@@ -99,8 +101,9 @@ jobs:
             magick -size 12x12 xc:blue -crop 6x6+0+0 /tmp/crop.png
             test "$(magick identify -format '%wx%h' /tmp/crop.png)" = 6x6
           else
-            apt-get install -y --no-install-recommends gstreamer1.0-tools
+            apt-get install -y --no-install-recommends gstreamer1.0-tools xvfb xauth xdotool xclip dbus-x11 fonts-dejavu-core
             gst-inspect-1.0 gtk4paintablesink
+            timeout 35s dbus-run-session -- xvfb-run -a sh /tests/playback-x11.sh /usr/bin/video
             test -x /usr/libexec/video-audio
             python3 -c 'import PIL, mutagen'
           fi

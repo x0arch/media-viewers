@@ -24,7 +24,7 @@
 
 ![Image viewer and crop tools](docs/screenshots/image.png)
 
-**Video** — Mark the start and end with `[` and `]`. Press Enter to save a new clip next to the original.
+**Video** — Open the three-dot menu in the playback bar and choose **Trim video**. Mark the start and end with `[` and `]`. Press Enter to save a new clip next to the original.
 
 **Video trim and crop re-encode with lossy compression and drop chapter markers.** Enter and the checkmark save a new file (`name_edit.ext`, then `name_edit_2.ext`, etc.). The player returns to the original. **Ctrl+Shift+Enter replaces the original** after validation. These shortcuts apply to video editing. Audio-only editing keeps its own save controls.
 
@@ -114,7 +114,7 @@ Desktop entries (`io.github.x0arch.Image.desktop` and `io.github.x0arch.Video.de
 | `video` | `Space` / `K` | Play / pause (hold `Space` for 2x speed) |
 | `video` | `←` / `→` | Seek 10 seconds (step frame in trim mode) |
 | `video` | `,` / `.` | Previous / next frame when paused |
-| `video` | `[` / `]` | Set trim start / end |
+| `video` | `[` / `]` | Set start / end in Trim video mode |
 | `video` | `Enter` / `Ctrl+Shift+Enter` | Save a re-encoded copy / replace the original during video trim or crop |
 | `video` | `M` / `↑` / `↓` | Mute / adjust volume |
 
