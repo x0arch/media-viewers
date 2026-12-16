@@ -6,16 +6,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-x86_64.pkg.tar.zst"><b>Image (.pkg.tar.zst)</b></a> ·
-  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-x86_64.pkg.tar.zst"><b>Video (.pkg.tar.zst)</b></a> ·
-  <a href="https://github.com/x0arch/media-viewers/releases">All downloads</a>
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-x86_64.pkg.tar.zst"><b>Image</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-x86_64.pkg.tar.zst"><b>Video</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases">All&nbsp;downloads</a>
 </p>
 
 <p align="center">
   <a href="#install-on-arch-linux">Install</a> ·
-  <a href="#build--install">Build from source</a> ·
+  <a href="#build--install">Build</a> ·
   <a href="LICENSE">License</a> ·
-  <a href="https://github.com/x0arch/media-viewers/issues">Report an issue</a>
+  <a href="https://github.com/x0arch/media-viewers/issues">Issues</a>
 </p>
 
 **Image** — Press `Ctrl+S` to crop, pick an aspect ratio and press Enter. Cropping writes to the open file. Work on a copy to keep the original. Press `Ctrl+Z` to undo.
