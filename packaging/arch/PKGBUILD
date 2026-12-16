@@ -1,0 +1,39 @@
+pkgbase=media-viewers
+pkgname=(media-viewers-image media-viewers-video)
+pkgver=0.1.0
+pkgrel=1
+arch=(x86_64)
+license=(MIT)
+url='https://github.com/x0arch/media-viewers'
+makedepends=(gtk4 exiv2 librsvg gst-plugins-base-libs)
+checkdepends=(ffmpeg python)
+options=('!debug')
+
+build() {
+    cd "$startdir/../.."
+    make -C image PREFIX=/usr USE_RESVG=0
+    make -C video PREFIX=/usr
+}
+
+check() {
+    cd "$startdir/../.."
+    python -m py_compile video/tools/video-audio.py
+    python video/tests/export.py
+}
+
+package_media-viewers-image() {
+    pkgdesc='GTK4 photo viewer with cropping and metadata support'
+    depends=(gtk4 exiv2 librsvg imagemagick)
+    cd "$startdir/../.."
+    make -C image PREFIX=/usr USE_RESVG=0 DESTDIR="$pkgdir" install
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+package_media-viewers-video() {
+    pkgdesc='GTK4 video player with trimming and audio editing'
+    depends=(gtk4 gst-plugin-gtk4 gst-plugins-base gst-plugins-good gst-libav
+             ffmpeg python python-mutagen python-pillow)
+    cd "$startdir/../.."
+    make -C video PREFIX=/usr DESTDIR="$pkgdir" install
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

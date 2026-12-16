@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check project version and tag
+        shell: bash
+        run: |
+          version=$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          fi
+          mkdir dist
+
+      - name: Build and test as an unprivileged user on Arch
+        run: |
+          docker run --rm -i -v "$PWD:/source:ro" -v "$PWD/dist:/out" archlinux:base-devel bash -eu <<'ARCH'
+          pacman -Syu --noconfirm --needed gtk4 exiv2 librsvg gst-plugins-base-libs ffmpeg python
+          useradd -m builder
+          mkdir /build
+          cp -R /source/. /build/
+          chown -R builder:builder /build
+          cd /build
+          runuser -u builder -- bash -eu <<'BUILD'
+          cd packaging/arch
+          makepkg --clean
+          for app in image video; do
+            cp media-viewers-"$app"-*-x86_64.pkg.tar.zst "../../dist/$app-x86_64.pkg.tar.zst"
+          done
+          BUILD
+          cp dist/*.pkg.tar.zst /out/
+          ARCH
+
+      - name: Install in a clean Arch container
+        run: |
+          docker run --rm -i -v "$PWD/dist:/dist:ro" archlinux:base bash -eu <<'ARCH'
+          pacman -Syu --noconfirm
+          pacman -U --noconfirm /dist/*.pkg.tar.zst
+          for app in image video; do
+            test -x "/usr/bin/$app"
+            test -s "/usr/share/applications/io.github.x0arch.${app^}.desktop"
+            ldd "/usr/bin/$app" > /tmp/libs
+            ! grep 'not found' /tmp/libs || exit 1
+          done
+          test -x /usr/libexec/video-audio
+          magick -version
+          gst-inspect-1.0 gtk4paintablesink
+          ARCH
+
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Verify and stage release for review
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes --notes-file - <<'NOTES'
+          Two independent packages for Arch Linux x86_64. Image supports photo cropping, Video supports clip export.
+          Install either with `sudo pacman -U ./image-x86_64.pkg.tar.zst` or `sudo pacman -U ./video-x86_64.pkg.tar.zst`.
+          Video edits re-encode the clip and drop chapters. Use Enter to save a copy.
+
+          Check the downloaded files with `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+          NOTES
