@@ -1,11 +1,43 @@
-# Media Viewers
+<h1 align="center">Media Viewers</h1>
 
-Open a photo, zoom to a detail and crop it with `image`. In `video`, mark a range with `[` and `]` and press **Enter** to save a clip beside the original.
+<p align="center">
+  Crop photos and trim videos with two lightweight Linux apps.<br>
+  Arch Linux · x86_64
+</p>
+
+<p align="center">
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-x86_64.pkg.tar.zst"><b>Image (.pkg.tar.zst)</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-x86_64.pkg.tar.zst"><b>Video (.pkg.tar.zst)</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases">All downloads</a>
+</p>
+
+<p align="center">
+  <a href="#install-on-arch-linux">Install</a> ·
+  <a href="#build--install">Build from source</a> ·
+  <a href="LICENSE">License</a> ·
+  <a href="https://github.com/x0arch/media-viewers/issues">Report an issue</a>
+</p>
+
+**Image** — Press `Ctrl+S` to crop, pick an aspect ratio and press Enter. Cropping writes to the open file. Work on a copy to keep the original. Press `Ctrl+Z` to undo.
+
+![Image viewer and crop tools](docs/screenshots/image.png)
+
+**Video** — Mark the start and end with `[` and `]`. Press Enter to save a new clip next to the original.
 
 **Video trim and crop re-encode with lossy compression and drop chapter markers.** Enter and the checkmark save a new file (`name_edit.ext`, then `name_edit_2.ext`, etc.). The player returns to the original. **Ctrl+Shift+Enter replaces the original** after validation. These shortcuts apply to video editing. Audio-only editing keeps its own save controls.
 
-![Image viewer preview](docs/screenshots/image.png)
-![Video player preview](docs/screenshots/video.png)
+![Video player and timeline](docs/screenshots/video.png)
+
+## Install on Arch Linux
+
+Download either x86_64 package above. Run the matching command from the directory containing it.
+
+```bash
+sudo pacman -U ./image-x86_64.pkg.tar.zst
+sudo pacman -U ./video-x86_64.pkg.tar.zst
+```
+
+Launch **Image** or **Video** from the app menu, or pass a file to `image photo.jpg` or `video clip.mp4`.
 
 ## Highlights
 
@@ -22,9 +54,11 @@ Open a photo, zoom to a detail and crop it with `image`. In `video`, mark a rang
 
 ## Dependencies
 
+For playback, check that GStreamer provides `gtk4paintablesink`. Photo editing uses the `magick` command from ImageMagick 7. Check these separately on distributions that package older versions.
+
 ### Arch Linux
 ```bash
-sudo pacman -S --needed base-devel pkgconf gtk4 exiv2 resvg gstreamer gst-plugins-base gst-plugins-good ffmpeg imagemagick python python-mutagen python-pillow
+sudo pacman -S --needed base-devel pkgconf gtk4 exiv2 resvg gstreamer gst-plugins-base gst-plugins-good gst-plugin-gtk4 gst-libav ffmpeg imagemagick python python-mutagen python-pillow
 ```
 *(Or use `librsvg` instead of `resvg`.)*
 
@@ -73,7 +107,8 @@ Desktop entries (`io.github.x0arch.Image.desktop` and `io.github.x0arch.Video.de
 | `video` | `Enter` / `Ctrl+Shift+Enter` | Save a re-encoded copy / replace the original during video trim or crop |
 | `video` | `M` / `↑` / `↓` | Mute / adjust volume |
 
-## Source guide
+<details>
+<summary>Source guide and video export tests</summary>
 
 Both viewers share the window controls and input handling in [common/](common/). The entry points include private C files in dependency order so callbacks and viewer state can stay local to each program. Build through the Makefiles.
 
@@ -87,6 +122,8 @@ Both viewers share the window controls and input handling in [common/](common/).
 ## Test video export
 
 Build `video` and run `python3 video/tests/export.py` with FFmpeg and ffprobe on PATH. The test generates a two-track clip with a chapter and exercises the real export worker without a display. It checks copy naming, trim duration, crop dimensions, audio tracks, chapter removal, explicit replacement, cancellation and rejection of a changed source.
+
+</details>
 
 ## Security & Hardening Notes
 
