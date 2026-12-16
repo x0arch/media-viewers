@@ -2,17 +2,19 @@
 
 <p align="center">
   Crop photos and trim videos with two lightweight Linux apps.<br>
-  Arch Linux · x86_64
+  Arch Linux · Debian 13 · x86_64
 </p>
 
 <p align="center">
-  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-x86_64.pkg.tar.zst"><b>Image</b></a> ·
-  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-x86_64.pkg.tar.zst"><b>Video</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-x86_64.pkg.tar.zst"><b>Image · Arch</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-x86_64.pkg.tar.zst"><b>Video · Arch</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/image-debian-13-amd64.deb"><b>Image · Debian</b></a> ·
+  <a href="https://github.com/x0arch/media-viewers/releases/latest/download/video-debian-13-amd64.deb"><b>Video · Debian</b></a><br>
   <a href="https://github.com/x0arch/media-viewers/releases">All&nbsp;downloads</a>
 </p>
 
 <p align="center">
-  <a href="#install-on-arch-linux">Install</a> ·
+  <a href="#install">Install</a> ·
   <a href="#build--install">Build</a> ·
   <a href="LICENSE">License</a> ·
   <a href="https://github.com/x0arch/media-viewers/issues">Issues</a>
@@ -28,9 +30,18 @@
 
 ![Video player and timeline](docs/screenshots/video.png)
 
-## Install on Arch Linux
+## Install
 
-Download either x86_64 package above. Run the matching command from the directory containing it.
+Download Image, Video or both for your distribution. Run the matching command in the download directory.
+
+**Debian 13**
+
+```bash
+sudo apt install ./image-debian-13-amd64.deb
+sudo apt install ./video-debian-13-amd64.deb
+```
+
+**Arch Linux**
 
 ```bash
 sudo pacman -U ./image-x86_64.pkg.tar.zst
@@ -62,11 +73,11 @@ sudo pacman -S --needed base-devel pkgconf gtk4 exiv2 resvg gstreamer gst-plugin
 ```
 *(Or use `librsvg` instead of `resvg`.)*
 
-### Debian / Ubuntu (24.04+)
+### Debian 13
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libexiv2-dev librsvg2-dev \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good \
-  gstreamer1.0-libav ffmpeg imagemagick python3 python3-mutagen python3-pil
+  gstreamer1.0-gtk4 gstreamer1.0-libav ffmpeg imagemagick python3 python3-mutagen python3-pil
 ```
 
 ### Fedora

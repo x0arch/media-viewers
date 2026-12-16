@@ -61,18 +61,60 @@ jobs:
           gst-inspect-1.0 gtk4paintablesink
           ARCH
 
-      - name: Generate checksums
-        working-directory: dist
-        run: sha256sum * > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-original
+          path: dist/
+          if-no-files-found: error
+
+  debian:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build both packages and test exports on Debian 13
+        run: |
+          mkdir dist
+          docker run --rm -i -v "$PWD:/source:ro" -v "$PWD/dist:/out" debian:13-slim bash -eu <<'DEB'
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libexiv2-dev librsvg2-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev ffmpeg python3
+          cp -R /source /build
+          cd /build
+          bash packaging/debian/build.sh /out
+          python3 video/tests/export.py
+          DEB
+
+      - name: Check each viewer in its own clean Debian 13 container
+        run: |
+          for app in image video; do
+            docker run --rm -i -e app="$app" -v "$PWD/dist:/dist:ro" debian:13-slim bash -eu <<'TEST'
+          apt-get update
+          apt-get install -y --no-install-recommends /dist/"$app"-*.deb
+          test -s "/usr/share/applications/io.github.x0arch.${app^}.desktop"
+          ldd "/usr/bin/$app" > /tmp/libs
+          ! grep 'not found' /tmp/libs || exit 1
+          if [[ $app == image ]]; then
+            magick -size 12x12 xc:blue -crop 6x6+0+0 /tmp/crop.png
+            test "$(magick identify -format '%wx%h' /tmp/crop.png)" = 6x6
+          else
+            apt-get install -y --no-install-recommends gstreamer1.0-tools
+            gst-inspect-1.0 gtk4paintablesink
+            test -x /usr/libexec/video-audio
+            python3 -c 'import PIL, mutagen'
+          fi
+          TEST
+          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: packages
+          name: packages-debian
           path: dist/
           if-no-files-found: error
 
   draft:
-    needs: build
+    needs: [build, debian]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
@@ -80,18 +122,21 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: packages
+          pattern: packages-*
+          merge-multiple: true
           path: dist
       - name: Verify and stage release for review
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sha256sum * > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes --notes-file - <<'NOTES'
-          Two independent packages for Arch Linux x86_64. Image supports photo cropping, Video supports clip export.
-          Install either with `sudo pacman -U ./image-x86_64.pkg.tar.zst` or `sudo pacman -U ./video-x86_64.pkg.tar.zst`.
+          Independent packages for Arch Linux and Debian 13 (x86_64). Image supports photo cropping, Video supports clip export.
+          On Debian, use `sudo apt install ./image-debian-13-amd64.deb` or `sudo apt install ./video-debian-13-amd64.deb`.
+          On Arch, use `sudo pacman -U ./image-x86_64.pkg.tar.zst` or `sudo pacman -U ./video-x86_64.pkg.tar.zst`.
           Video edits re-encode the clip and drop chapters. Use Enter to save a copy.
 
           Check the downloaded files with `sha256sum -c SHA256SUMS.txt --ignore-missing`.
